@@ -29,7 +29,7 @@ extension NSTextField {
 class ImageCollectionViewItem: NSCollectionViewItem {
 
     private struct Constants {
-        static let brightImageThreshold: CGFloat = 0.8
+        static let brightImageThreshold: CGFloat = 0.55
     }
     
     var image: [String: NSObject]? {
@@ -39,22 +39,22 @@ class ImageCollectionViewItem: NSCollectionViewItem {
     }
     
     fileprivate struct Colors {
-        static let background = NSColor(calibratedWhite: 0.18, alpha: 1.0)
-        static let brightImageBackground = NSColor(calibratedWhite: 0.24, alpha: 1.0)
-        static let border = NSColor(calibratedWhite: 0.35, alpha: 1.0)
+        static let background = NSColor.white
+        static let brightImageBackground = NSColor(calibratedWhite: 0.18, alpha: 1.0)
+        static let border = NSColor(calibratedWhite: 0.9, alpha: 1.0)
+        static let brightImageBorder = NSColor(calibratedWhite: 0.35, alpha: 1.0)
         static let selectedBackground = NSColor(calibratedRed: 0, green: 0.496, blue: 1, alpha: 1)
         static let selectedBorder = NSColor(calibratedRed: 0.019, green: 0.316, blue: 0.687, alpha: 1)
-        static let text = NSColor.white
+        static let text = NSColor(calibratedWhite: 0.18, alpha: 1.0)
+        static let brightImageText = NSColor.white
         static let selectedText = NSColor.white
     }
     
-    private var optimalBackgroundColor: NSColor = Colors.background
+    private var imageBrightness: CGFloat = 0
     
     override var isSelected: Bool {
         didSet {
-            view.layer?.backgroundColor = isSelected ? Colors.selectedBackground.cgColor : optimalBackgroundColor.cgColor
-            view.layer?.borderColor = isSelected ? Colors.selectedBorder.cgColor : Colors.border.cgColor
-            nameLabel.textColor = isSelected ? Colors.selectedText : Colors.text
+            updateAppearance()
         }
     }
     
@@ -130,28 +130,47 @@ class ImageCollectionViewItem: NSCollectionViewItem {
     }
     
     fileprivate func updateUI() {
-        guard let imageData = image , isViewLoaded else { return }
-        guard let image = imageData[kACSThumbnailKey] as? NSImage else { return }
-        let name = imageData[kACSNameKey] as! String
-        let filename = imageData[kACSFilenameKey] as! String
+        guard isViewLoaded else { return }
 
-        let brightness = image.averageBrightness()
-        
-        catalogImageView.image = image
-        nameLabel.stringValue = name
-        view.toolTip = filename
-        
+        let thumbnail = image?[kACSThumbnailKey] as? NSImage
+        catalogImageView.image = thumbnail
+        nameLabel.stringValue = image?[kACSNameKey] as? String ?? ""
+        view.toolTip = image?[kACSFilenameKey] as? String
+        imageBrightness = thumbnail?.averageBrightness() ?? 0
+
         if Preferences.shared[.debugImageBrightness] {
-            brightnessDebugLabel.stringValue = String(format: "B: %.1f", brightness)
+            brightnessDebugLabel.stringValue = thumbnail == nil ? "" : String(format: "B: %.1f", imageBrightness)
         }
-        
-        if brightness >= Constants.brightImageThreshold {
-            optimalBackgroundColor = Colors.brightImageBackground
+
+        updateAppearance()
+    }
+
+    private func updateAppearance() {
+        guard isViewLoaded else { return }
+
+        let backgroundColor: NSColor
+        let borderColor: NSColor
+        let textColor: NSColor
+        if isSelected {
+            backgroundColor = Colors.selectedBackground
+            borderColor = Colors.selectedBorder
+            textColor = Colors.selectedText
+        } else if imageBrightness >= Constants.brightImageThreshold {
+            backgroundColor = Colors.brightImageBackground
+            borderColor = Colors.brightImageBorder
+            textColor = Colors.brightImageText
         } else {
-            optimalBackgroundColor = Colors.background
+            backgroundColor = Colors.background
+            borderColor = Colors.border
+            textColor = Colors.text
         }
-        
-        view.layer?.backgroundColor = optimalBackgroundColor.cgColor
+
+        view.layer?.backgroundColor = backgroundColor.cgColor
+        view.layer?.borderColor = borderColor.cgColor
+        nameLabel.textColor = textColor
+        if Preferences.shared[.debugImageBrightness] {
+            brightnessDebugLabel.textColor = textColor
+        }
     }
     
 }

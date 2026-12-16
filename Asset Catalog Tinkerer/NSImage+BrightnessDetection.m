@@ -20,7 +20,7 @@
     static CGColorSpaceRef _space;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        _space = CGColorSpaceCreateDeviceRGB();
+        _space = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
     });
     
     return _space;
@@ -28,25 +28,31 @@
 
 - (CGFloat)averageBrightness
 {
-    CGColorSpaceRef colorSpace = [self _actRGBSpace];
-    
-    unsigned char rgba[4];
-    CGContextRef context = CGBitmapContextCreate(rgba, 1, 1, 8, 4, colorSpace, kCGImageAlphaPremultipliedLast | kCGBitmapByteOrder32Big);
-    
-    if (!context) return 0;
-    
     CGImageRef image = [self CGImageForProposedRect:nil context:nil hints:nil];
     if (!image) return 0;
-    
-    CGContextDrawImage(context, CGRectMake(0, 0, 1, 1), image);
-    
+
+    enum { sampleSize = 32, bytesPerPixel = 4 };
+    unsigned char rgba[sampleSize * sampleSize * bytesPerPixel] = {0};
+    const CGBitmapInfo bitmapInfo = (CGBitmapInfo)kCGImageAlphaPremultipliedLast | kCGBitmapByteOrder32Big;
+    CGContextRef context = CGBitmapContextCreate(rgba, sampleSize, sampleSize, 8,
+                                                 sampleSize * bytesPerPixel, [self _actRGBSpace], bitmapInfo);
+    if (!context) return 0;
+
+    CGContextSetInterpolationQuality(context, kCGInterpolationHigh);
+    CGContextDrawImage(context, CGRectMake(0, 0, sampleSize, sampleSize), image);
     CGContextRelease(context);
-    
-    CGFloat red = rgba[0];
-    CGFloat green = rgba[1];
-    CGFloat blue = rgba[2];
-    
-    return (((red * D) + (green * K) + (blue * Z)) / Y) / 255.0;
+
+    NSUInteger red = 0, green = 0, blue = 0, alpha = 0;
+    for (size_t offset = 0; offset < sizeof(rgba); offset += bytesPerPixel) {
+        red += rgba[offset];
+        green += rgba[offset + 1];
+        blue += rgba[offset + 2];
+        alpha += rgba[offset + 3];
+    }
+
+    // RGB is premultiplied by alpha. Divide by total coverage so transparent
+    // padding does not make a light glyph appear dark.
+    return alpha > 0 ? ((red * D) + (green * K) + (blue * Z)) / (Y * alpha) : 0;
 }
 
 @end
