@@ -39,12 +39,12 @@ class ImageCollectionViewItem: NSCollectionViewItem {
     }
     
     fileprivate struct Colors {
-        static let background = NSColor.white
-        static let brightImageBackground = NSColor(calibratedWhite: 0.9, alpha: 1)
-        static let border = NSColor(calibratedWhite: 0.9, alpha: 1.0)
-        static let selectedBackground = NSColor(calibratedRed:0, green:0.496, blue:1, alpha:1)
-        static let selectedBorder = NSColor(calibratedRed:0.019, green:0.316, blue:0.687, alpha:1)
-        static let text = NSColor(calibratedRed:0, green:0.496, blue:1, alpha:1)
+        static let background = NSColor(calibratedWhite: 0.18, alpha: 1.0)
+        static let brightImageBackground = NSColor(calibratedWhite: 0.24, alpha: 1.0)
+        static let border = NSColor(calibratedWhite: 0.35, alpha: 1.0)
+        static let selectedBackground = NSColor(calibratedRed: 0, green: 0.496, blue: 1, alpha: 1)
+        static let selectedBorder = NSColor(calibratedRed: 0.019, green: 0.316, blue: 0.687, alpha: 1)
+        static let text = NSColor.white
         static let selectedText = NSColor.white
     }
     
